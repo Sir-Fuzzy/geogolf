@@ -1900,7 +1900,7 @@
             <div class="stat-value" id="hud-round-score">0</div>
           </div>
           <div class="round-meters">
-            <div class="meter-row"><span class="m-lbl">Pan</span><span id="hud-pan-meter">0.0 / 15 mi free</span></div>
+            <div class="meter-row"><span class="m-lbl">Pan</span><span id="hud-pan-meter">0.0 / 10 mi</span></div>
             <div class="meter-row"><span class="m-lbl">Zoom</span><span id="hud-zoom-meter">z15.0 (z14: +1)</span></div>
             <div class="meter-row"><span class="m-lbl">Switches</span><span id="hud-switch-meter">0 (+0)</span></div>
           </div>
@@ -2015,8 +2015,8 @@
         <div>
           <div class="help-section-title">Scoring Rules</div>
           <div class="help-score-grid">
-            <div>Pan distance <span class="hs-sub">(first 15 mi free; Recenter free)</span></div>
-            <div class="hs-val warn">+1 pt / 15 mi</div>
+            <div>Pan distance <span class="hs-sub">(Recenter is free)</span></div>
+            <div class="hs-val warn">+1 pt / 10 mi</div>
             <div>Zoom out <span class="hs-sub">(z14 +1, z13 +2, z12 +3, z11 +5, z10 +8, z9 +12, z8+ +15; country/state names hidden)</span></div>
             <div class="hs-val warn">Escalating</div>
             <div>Normal ↔ Satellite switch</div>
@@ -2261,8 +2261,7 @@
       };
 
       const START_ZOOM = 15;
-      const FREE_PAN_MILES = 15;
-      const MILES_PER_PAN_POINT = 15;
+      const MILES_PER_PAN_POINT = 10;
       const ZOOM_OUT_STEP_COSTS = [1, 2, 3, 5, 8, 12]; // z14..z9
       const ZOOM_OUT_DEEP_STEP_COST = 15;             // z8 and wider
       const SPOILER_LABEL_LAYERS = ['label_country_1', 'label_country_2', 'label_country_3', 'label_state'];
@@ -4444,14 +4443,13 @@
         const prevPan = state.panPoints;
         const prevZoom = state.zoomPoints;
 
-        const paidMiles = Math.max(0, state.totalMilesPanned - FREE_PAN_MILES);
-        state.panPoints = Math.floor((paidMiles + 1e-9) / MILES_PER_PAN_POINT);
+        state.panPoints = Math.floor((state.totalMilesPanned + 1e-9) / MILES_PER_PAN_POINT);
         state.zoomPoints = calcZoomOutPoints(state.minZoomReached);
 
         if (emitToasts) {
           if (state.panPoints > prevPan) {
             const diff = state.panPoints - prevPan;
-            showToast(`+${diff} pt${diff > 1 ? 's' : ''} · Panned ${FREE_PAN_MILES + state.panPoints * MILES_PER_PAN_POINT} mi`, 'warn');
+            showToast(`+${diff} pt${diff > 1 ? 's' : ''} · Panned ${state.panPoints * MILES_PER_PAN_POINT} mi`, 'warn');
           }
           if (state.zoomPoints > prevZoom) {
             const diff = state.zoomPoints - prevZoom;
@@ -5539,15 +5537,9 @@
 
       function updateMetersOnly() {
         document.getElementById('hud-round-score').textContent = getRoundScore();
-        if (state.totalMilesPanned < FREE_PAN_MILES) {
-          document.getElementById('hud-pan-meter').textContent =
-            `${state.totalMilesPanned.toFixed(1)} / ${FREE_PAN_MILES} mi free`;
-        } else {
-          const paidMiles = state.totalMilesPanned - FREE_PAN_MILES;
-          const modMiles = paidMiles % MILES_PER_PAN_POINT;
-          document.getElementById('hud-pan-meter').textContent =
-            `${modMiles.toFixed(1)} / ${MILES_PER_PAN_POINT} mi`;
-        }
+        const modMiles = state.totalMilesPanned % MILES_PER_PAN_POINT;
+        document.getElementById('hud-pan-meter').textContent =
+          `${modMiles.toFixed(1)} / ${MILES_PER_PAN_POINT} mi`;
 
         const nextInfo = getNextZoomStepInfo(state.minZoomReached);
         document.getElementById('hud-zoom-meter').textContent = nextInfo
